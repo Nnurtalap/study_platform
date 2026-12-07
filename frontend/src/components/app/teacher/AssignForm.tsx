@@ -9,31 +9,9 @@ import { useMutation } from '@/hooks/useMutation';
 import { useQuery } from '@/hooks/useQuery';
 import { useRecentIds } from '@/hooks/useRecentIds';
 import { ActionButton, Choice, Field, Select } from '../form';
-import { formatDate, Notice } from '../ui';
+import AssignmentResultNotice from './AssignmentResultNotice';
 
 const MANUAL = 'manual';
-
-// После назначения кабинет «слепой»: у API нет эндпоинта, который вернул бы
-// результаты по тесту, поэтому единственная расписка — номер назначения.
-function Result({ assignment }: { assignment: TestAssignment }) {
-  const due = assignment.due_date && formatDate(assignment.due_date);
-
-  return (
-    <div className="space-y-4">
-      <Notice mark="ink">
-        <span>
-          Назначение № {assignment.id} создано
-          {assignment.group_id !== null ? ' для группы' : ' для студента'}
-          {due && `, срок — ${due}`}.
-        </span>
-      </Notice>
-      <p className="max-w-xl text-sm leading-relaxed text-ink-soft">
-        Тест появился у студентов в их кабинете. Посмотреть ответы и оценки здесь пока нельзя —
-        у API нет эндпоинта для результатов назначения.
-      </p>
-    </div>
-  );
-}
 
 function DueDateField({
   index,
@@ -80,19 +58,14 @@ export default function AssignForm({ group }: { group: GroupWithStudents }) {
 
   if (assignment) {
     return (
-      <div className="space-y-6">
-        <Result assignment={assignment} />
-        <button
-          type="button"
-          onClick={() => {
-            setAssignment(null);
-            reset();
-          }}
-          className="cursor-pointer font-medium text-ink decoration-signal decoration-2 underline-offset-[6px] outline-none hover:underline focus-visible:underline"
-        >
-          Назначить ещё один тест →
-        </button>
-      </div>
+      <AssignmentResultNotice
+        assignment={assignment}
+        onAgain={() => {
+          setAssignment(null);
+          reset();
+        }}
+        againLabel="Назначить ещё один тест →"
+      />
     );
   }
 
@@ -215,19 +188,14 @@ export function AssignTestForm({ testId, hasTasks }: { testId: number; hasTasks:
 
   if (assignment) {
     return (
-      <div className="space-y-6">
-        <Result assignment={assignment} />
-        <button
-          type="button"
-          onClick={() => {
-            setAssignment(null);
-            reset();
-          }}
-          className="cursor-pointer font-medium text-ink decoration-signal decoration-2 underline-offset-[6px] outline-none hover:underline focus-visible:underline"
-        >
-          Назначить ещё раз →
-        </button>
-      </div>
+      <AssignmentResultNotice
+        assignment={assignment}
+        onAgain={() => {
+          setAssignment(null);
+          reset();
+        }}
+        againLabel="Назначить ещё раз →"
+      />
     );
   }
 

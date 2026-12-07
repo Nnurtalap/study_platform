@@ -5,6 +5,7 @@ import { useEffect, useId, useState } from 'react';
 import {
   completeAssignment,
   getMyAssignment,
+  getMyAssignmentResult,
   getSubmission,
   submitAnswer,
   type StudentAssignmentDetail,
@@ -28,6 +29,7 @@ import {
   ProgressBar,
   RetryNotice,
   SkeletonRows,
+  Stats,
   StatusTag,
   Tag,
 } from './ui';
@@ -128,6 +130,8 @@ function Assignment({
         </ol>
       )}
 
+      {answered > 0 && <ResultSummary assignmentId={assignment.id} />}
+
       {assignment.status === 'completed' ? (
         <Notice mark="ink">Тест завершён — оценки появятся у каждого ответа после проверки.</Notice>
       ) : (
@@ -142,6 +146,29 @@ function Assignment({
         )
       )}
     </>
+  );
+}
+
+// Сводка приходит отдельным эндпоинтом: баллы считаются по оценкам преподавателя
+function ResultSummary({ assignmentId }: { assignmentId: number }) {
+  const { data, error } = useQuery(`assignment-result-${assignmentId}`, () =>
+    getMyAssignmentResult(assignmentId),
+  );
+
+  // Сводка — дополнение к списку заданий: её сбой не должен ломать страницу
+  if (error || !data) return null;
+
+  return (
+    <div className="max-w-3xl">
+      <Stats
+        items={[
+          { label: 'Отправлено', value: `${data.submitted_tasks} / ${data.total_tasks}` },
+          { label: 'Проверено', value: `${data.graded_tasks} / ${data.total_tasks}` },
+          { label: 'Баллы', value: `${data.earned_points} / ${data.max_points}` },
+          { label: 'Итог', value: data.is_fully_graded ? 'Готов' : 'Ожидает' },
+        ]}
+      />
+    </div>
   );
 }
 
@@ -312,15 +339,15 @@ function AnswerForm({
   );
 }
 
-const POLL_INTERVAL_MS = 15_000;
+// Оценку ставит преподаватель вручную, поэтому «на проверке» может длиться долго:
+// опрашиваем редко и только в активной вкладке.
+const POLL_INTERVAL_MS = 60_000;
 
 function SubmissionView({ id, maxPoints }: { id: number; maxPoints: number }) {
   const { data, error, reload } = useQuery(`submission-${id}`, () => getSubmission(id));
   const isPending = data?.status === 'pending';
 
-  // Пока ответ на проверке, тихо опрашиваем сервер; в фоновой вкладке не тратим запросы.
-  // Интервал свой на каждый ответ: ИИ-оценка ещё не подключена (TODO Фаза 4 на бэкенде),
-  // так что объединять опрос в один запрос пока не на чем проверить.
+  // Пока ответ на проверке, тихо опрашиваем сервер; в фоновой вкладке не тратим запросы
   useEffect(() => {
     if (!isPending) return;
     const timer = window.setInterval(() => {
@@ -332,8 +359,14 @@ function SubmissionView({ id, maxPoints }: { id: number; maxPoints: number }) {
   if (!data && error) return <FormError>{translateError(error)}</FormError>;
   if (!data) return <div aria-hidden className="skeleton h-14" />;
 
+  // Балл ставит преподаватель (grade). Разбор от ИИ (analys) на бэкенде пока
+  // не подключён, но если он появится — показываем его как дополнение.
+  const { grade, analys } = data;
+  const score = grade?.score ?? analys?.score ?? null;
+  const feedback = grade?.feedback ?? analys?.feedback ?? null;
   // Слабые темы приходят от ИИ и могут повторяться — ключи должны остаться уникальными
-  const weakTopics = data.analys ? [...new Set(data.analys.weak_topics)] : [];
+  const weakTopics = analys ? [...new Set(analys.weak_topics)] : [];
+  const gradedAt = grade && formatDate(grade.graded_at);
 
   return (
     <div className="grid gap-6 border-l-2 border-ink/15 pl-5 sm:grid-cols-[1fr_auto]">
@@ -341,32 +374,39 @@ function SubmissionView({ id, maxPoints }: { id: number; maxPoints: number }) {
         <p className={`text-ink-soft ${MONO_LABEL}`}>Ваш ответ</p>
         <p className="mt-2 leading-relaxed whitespace-pre-line">{data.answer_text}</p>
 
-        {data.status === 'graded' && data.analys && (
+        {feedback && (
           <>
-            {data.analys.feedback && (
-              <p className="mt-4 text-sm leading-relaxed text-ink-soft">{data.analys.feedback}</p>
-            )}
-            {weakTopics.length > 0 && (
-              <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
-                {weakTopics.map((topic) => (
-                  <Tag key={topic} mark="signal">
-                    {topic}
-                  </Tag>
-                ))}
-              </div>
-            )}
+            <p className={`mt-4 text-ink-soft ${MONO_LABEL}`}>Комментарий преподавателя</p>
+            <p className="mt-2 text-sm leading-relaxed whitespace-pre-line">{feedback}</p>
           </>
+        )}
+
+        {weakTopics.length > 0 && (
+          <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
+            {weakTopics.map((topic) => (
+              <Tag key={topic} mark="signal">
+                {topic}
+              </Tag>
+            ))}
+          </div>
         )}
       </div>
 
-      <div className="sm:text-right">
-        {data.status === 'pending' && <Tag mark="ochre">На проверке</Tag>}
-        {data.status === 'failed' && <Tag mark="signal">Не проверено</Tag>}
-        {data.status === 'graded' && data.analys && (
-          <p className="text-5xl font-semibold tracking-[-0.04em] tabular-nums">
-            {data.analys.score}
-            <span className="text-2xl text-ink-soft">/{maxPoints}</span>
-          </p>
+      <div className="space-y-2 sm:text-right">
+        {score === null ? (
+          data.status === 'failed' ? (
+            <Tag mark="signal">Не проверено</Tag>
+          ) : (
+            <Tag mark="ochre">На проверке</Tag>
+          )
+        ) : (
+          <>
+            <p className="text-5xl font-semibold tracking-[-0.04em] tabular-nums">
+              {score}
+              <span className="text-2xl text-ink-soft">/{maxPoints}</span>
+            </p>
+            {gradedAt && <p className={`text-ink-soft ${MONO_LABEL}`}>{gradedAt}</p>}
+          </>
         )}
       </div>
     </div>

@@ -1,14 +1,18 @@
 import type { Metadata } from 'next';
-import ResetPassword from '@/components/auth/ResetPassword';
+import ForgotPassword from '@/components/auth/ForgotPassword';
 
 export const metadata: Metadata = {
   title: 'Новый пароль',
 };
 
+// Страница для тех, у кого код уже на руках: открывается сразу на вводе кода.
+// Почту можно передать в ссылке, чтобы не вводить её второй раз.
 export default async function ResetPasswordPage({
   searchParams,
 }: PageProps<'/reset-password'>) {
-  const { token } = await searchParams;
+  const { email } = await searchParams;
 
-  return <ResetPassword initialToken={typeof token === 'string' ? token : undefined} />;
+  return (
+    <ForgotPassword initialEmail={typeof email === 'string' ? email : undefined} startAtCode />
+  );
 }

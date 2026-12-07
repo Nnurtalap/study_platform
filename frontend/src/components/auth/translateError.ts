@@ -1,17 +1,25 @@
 import { ApiError } from '@/api/config';
+import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from '@/api/auth/auth';
 
-const PASSWORD_LENGTH_MESSAGE = 'Пароль должен содержать от 12 до 128 символов';
+const PASSWORD_LENGTH_MESSAGE =
+  `Пароль должен содержать от ${MIN_PASSWORD_LENGTH} до ${MAX_PASSWORD_LENGTH} символов`;
 
-// Коды ошибок fastapi-users: detail приходит строкой или объектом { code, reason }
+// detail приходит либо строкой-кодом, либо объектом { code, reason },
+// либо массивом ошибок валидации pydantic.
 const MESSAGES: Record<string, string> = {
-  REGISTER_USER_ALREADY_EXISTS: 'Пользователь с такой почтой уже зарегистрирован',
-  REGISTER_INVALID_PASSWORD: PASSWORD_LENGTH_MESSAGE,
+  // Вход (fastapi-users)
   LOGIN_BAD_CREDENTIALS: 'Неверная почта или пароль',
-  LOGIN_USER_NOT_VERIFIED: 'Почта не подтверждена',
-  RESET_PASSWORD_BAD_TOKEN: 'Ссылка для сброса пароля недействительна или устарела',
-  RESET_PASSWORD_INVALID_PASSWORD: PASSWORD_LENGTH_MESSAGE,
-  VERIFY_USER_BAD_TOKEN: 'Ссылка подтверждения недействительна или устарела',
-  VERIFY_USER_ALREADY_VERIFIED: 'Почта уже подтверждена',
+  LOGIN_USER_NOT_VERIFIED: 'Почта не подтверждена — завершите регистрацию по коду из письма',
+
+  // Авторизация по кодам из письма (core/services/email_auth_service.py)
+  CODE_INVALID_OR_EXPIRED: 'Код неверен или устарел — запросите новый',
+  PASSWORD_LENGTH_15_128: PASSWORD_LENGTH_MESSAGE,
+  PASSWORD_COMPROMISED: 'Этот пароль встречался в утечках — придумайте другой',
+  PASSWORD_CHECK_UNAVAILABLE: 'Не удалось проверить пароль на утечки — попробуйте позже',
+  CURRENT_PASSWORD_INVALID: 'Текущий пароль указан неверно',
+  AUTHENTICATION_REQUIRED: 'Сессия истекла, войдите снова',
+  TOO_MANY_REQUESTS: 'Слишком много попыток — подождите и повторите позже',
+  REQUEST_TOO_LARGE: 'Запрос слишком большой',
 
   // Ошибки кабинета: бэкенд пока отдаёт их английским текстом
   'Assignment not found': 'Тест не найден или не назначен вам',
@@ -40,12 +48,32 @@ const MESSAGES: Record<string, string> = {
   'Student is inactive': 'Аккаунт студента отключён',
   'Invalid assignment target': 'Не удалось назначить тест — проверьте получателя',
 
+  // Проверка ответов
+  'assignment is not found': 'Назначение не найдено или создано другим преподавателем',
+  'submission not found': 'Ответ не найден или относится к чужому назначению',
+  'Submission task is not part of the assigned test': 'Задание этого ответа не входит в назначенный тест',
+  'Score exceeds maximum points': 'Балл больше максимального за это задание',
+
   // Группы
   'Group not found': 'Группа не найдена или принадлежит другому преподавателю',
   'Group does not exist or is not yours': 'Группа не найдена или принадлежит другому преподавателю',
   'Group has no active students': 'В группе нет активных студентов — сначала добавьте студентов',
   'User with this email not found': 'Пользователь с такой почтой не найден',
   'Student is already enrolled in this group': 'Студент уже в этой группе',
+  // Опечатка в detail бэкенда — сопоставление должно совпадать дословно
+  'student is alredy enrolled': 'Студент уже в этой группе',
+
+  // Организации
+  'Organization not found': 'Организация не найдена или вы больше не её участник',
+  'Access denied': 'Недостаточно прав в этой организации',
+  'Member not found': 'Участник не найден',
+  'User is already a member': 'Этот пользователь уже в организации',
+
+  // Часть проверок на бэкенде поднимает HTTPException без detail —
+  // FastAPI подставляет стандартную фразу по статусу
+  Forbidden: 'Недостаточно прав для этого действия',
+  'Not Found': 'Не найдено',
+  Conflict: 'Действие уже выполнено или конфликтует с текущим состоянием',
 };
 
 // Ошибки валидации pydantic приходят массивом [{ msg }], а не строкой-кодом,
@@ -55,9 +83,13 @@ const VALIDATION_MESSAGES: [needle: string, message: string][] = [
   ['Input should be greater than 0', 'Значение должно быть больше нуля'],
   ['valid email address', 'Укажите корректный адрес почты'],
   ['Input should be a valid datetime', 'Укажите дату и время'],
+  ['String should match pattern', 'Код состоит из шести цифр'],
+  ['at least 15 characters', PASSWORD_LENGTH_MESSAGE],
+  ['at most 128 characters', PASSWORD_LENGTH_MESSAGE],
+  ['Extra inputs are not permitted', 'Форма отправила лишнее поле — обновите страницу'],
 ];
 
-export function getErrorCode(error: unknown): unknown {
+function getErrorCode(error: unknown): unknown {
   if (!(error instanceof ApiError)) return null;
 
   const { detail } = error;
@@ -94,6 +126,14 @@ export function translateError(error: unknown): string {
 
   if (error.status === 404) {
     return 'Не найдено';
+  }
+
+  if (error.status === 409) {
+    return 'Действие уже выполнено или конфликтует с текущим состоянием';
+  }
+
+  if (error.status === 429) {
+    return 'Слишком много попыток — подождите и повторите позже';
   }
 
   if (error.status === 422) {

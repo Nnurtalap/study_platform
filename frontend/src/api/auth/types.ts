@@ -1,9 +1,6 @@
+// Глобальная роль аккаунта (core/models/user.py). Роль внутри организации —
+// отдельная сущность, см. api/organizations.ts
 export type UserRole = 'student' | 'teacher' | 'admin';
-
-export interface RegisterRequest {
-  email: string;
-  password: string;
-}
 
 export interface User {
   id: number;

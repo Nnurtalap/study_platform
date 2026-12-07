@@ -27,20 +27,19 @@ export default function Dashboard() {
         </p>
       </header>
 
-      {!user.is_verified && (
-        <Notice>
-          <span>Почта ещё не подтверждена.</span>
-          <TextLink href="/verify">Подтвердить →</TextLink>
-        </Notice>
-      )}
-
       {isTeacher && <TeacherOverview />}
       {isStudent && <StudentOverview />}
       {!isTeacher && !isStudent && (
-        <Empty title="Раздел администратора в разработке">
-          Для этой роли пока нет доступных разделов.
+        <Empty title="Отдельного раздела для этой роли нет">
+          Доступны организации: в них роль выдаётся отдельно от роли аккаунта.{' '}
+          <TextLink href="/organizations">К организациям →</TextLink>
         </Empty>
       )}
+
+      <Notice mark="soft">
+        <span>Организации объединяют преподавателей и студентов, группы и назначения.</span>
+        <TextLink href="/organizations">Открыть →</TextLink>
+      </Notice>
     </div>
   );
 }

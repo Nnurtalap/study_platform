@@ -29,6 +29,16 @@ const SECTIONS = [
     label: 'Группы',
     text: 'Списки студентов, которым тест назначается одним действием.',
   },
+  {
+    href: '/assignments',
+    label: 'Проверка',
+    text: 'Ответы студентов по назначению: балл и комментарий по каждому.',
+  },
+  {
+    href: '/organizations',
+    label: 'Организации',
+    text: 'Общие группы и состав, если вы работаете не один.',
+  },
 ];
 
 export default function TeacherOverview() {
@@ -53,7 +63,7 @@ export default function TeacherOverview() {
       />
 
       <Section index="01" title="Разделы">
-        <ul className="grid gap-x-12 gap-y-8 sm:grid-cols-3">
+        <ul className="grid gap-x-12 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
           {SECTIONS.map((section, i) => (
             <li key={section.href} className="border-t border-ink/15 pt-3">
               <p className={`text-ink-soft ${MONO_LABEL}`}>{String(i + 1).padStart(2, '0')}</p>

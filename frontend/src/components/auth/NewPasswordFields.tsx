@@ -1,10 +1,9 @@
 'use client';
 
+import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from '@/api/auth/auth';
 import { Field } from './Field';
 
-// Совпадает с UserManager.validate_password на бэкенде
-export const MIN_PASSWORD_LENGTH = 12;
-export const MAX_PASSWORD_LENGTH = 128;
+export { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH };
 
 function PasswordRuler({ length }: { length: number }) {
   const filled = Math.min(length, MIN_PASSWORD_LENGTH);
@@ -12,7 +11,11 @@ function PasswordRuler({ length }: { length: number }) {
 
   return (
     <div className="flex items-center gap-4">
-      <div aria-hidden className="grid flex-1 grid-cols-12 gap-[3px]">
+      <div
+        aria-hidden
+        className="grid flex-1 gap-[3px]"
+        style={{ gridTemplateColumns: `repeat(${MIN_PASSWORD_LENGTH}, 1fr)` }}
+      >
         {Array.from({ length: MIN_PASSWORD_LENGTH }, (_, i) => (
           <span
             key={i}
@@ -57,7 +60,7 @@ export function NewPasswordFields({
         type="password"
         name="password"
         autoComplete="new-password"
-        placeholder="Минимум 12 символов"
+        placeholder={`Минимум ${MIN_PASSWORD_LENGTH} символов`}
         required
         minLength={MIN_PASSWORD_LENGTH}
         maxLength={MAX_PASSWORD_LENGTH}

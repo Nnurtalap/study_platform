@@ -1,12 +1,14 @@
 import type { Metadata } from 'next';
-import VerifyEmail from '@/components/auth/VerifyEmail';
+import Register from '@/components/auth/Register';
 
 export const metadata: Metadata = {
   title: 'Подтверждение почты',
 };
 
+// Регистрация завершается кодом из письма. Если вкладка с формой закрыта,
+// этот адрес открывает тот же шаг: почта, код и пароль.
 export default async function VerifyPage({ searchParams }: PageProps<'/verify'>) {
-  const { token } = await searchParams;
+  const { email } = await searchParams;
 
-  return <VerifyEmail initialToken={typeof token === 'string' ? token : undefined} />;
+  return <Register initialEmail={typeof email === 'string' ? email : undefined} startAtCode />;
 }

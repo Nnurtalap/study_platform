@@ -21,13 +21,20 @@ const ROLE_LABELS: Record<UserRole, string> = {
   admin: 'Администратор',
 };
 
-const STUDENT_NAV = [{ href: '/dashboard', label: 'Обзор' }];
+// Организации доступны любому вошедшему: POST /organizations проверяет только
+// активный аккаунт, а роль внутри организации не связана с ролью платформы.
+const STUDENT_NAV = [
+  { href: '/dashboard', label: 'Обзор' },
+  { href: '/organizations', label: 'Организации' },
+];
 
 const TEACHER_NAV = [
-  ...STUDENT_NAV,
+  { href: '/dashboard', label: 'Обзор' },
   { href: '/library', label: 'Библиотека' },
   { href: '/tests', label: 'Тесты' },
   { href: '/groups', label: 'Группы' },
+  { href: '/assignments', label: 'Проверка' },
+  { href: '/organizations', label: 'Организации' },
 ];
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
@@ -95,9 +102,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="flex min-w-0 items-baseline gap-6">
-            <span className={`hidden min-w-0 truncate text-ink-soft sm:block ${MONO_LABEL}`}>
+            <Link
+              href="/account"
+              className={`hidden min-w-0 truncate sm:block ${NAV_LINK} ${
+                pathname.startsWith('/account') ? 'text-ink' : ''
+              }`}
+            >
               {user.email} · {user.is_superuser ? 'Суперпользователь' : ROLE_LABELS[user.role]}
-            </span>
+            </Link>
             <Link href="/logout" className={NAV_LINK}>
               Выйти
             </Link>

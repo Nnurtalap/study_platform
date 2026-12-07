@@ -28,10 +28,32 @@ export function useMutation<TArgs extends unknown[], TResult>(
     [],
   );
 
+  // Эндпоинты, отвечающие 204 без тела, возвращают undefined и при успехе,
+  // и при ошибке — для них успех сообщается флагом, а не значением.
+  const runOk = useCallback(
+    async (...args: TArgs): Promise<boolean> => {
+      setRawError(null);
+      setIsLoading(true);
+      try {
+        await action(...args);
+        return true;
+      } catch (err) {
+        setRawError(err);
+        return false;
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    // action пересоздаётся на каждом рендере — как и в useQuery, это осознанно
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
   const reset = useCallback(() => setRawError(null), []);
 
   return {
     run,
+    runOk,
     isLoading,
     rawError,
     error: rawError === null ? null : translateError(rawError),

@@ -1,5 +1,9 @@
 import { authApi } from './authorized';
 
+// Личные группы преподавателя: get_group_owned_by_or_404 требует
+// organization_id IS NULL, поэтому через /groups группы организаций не видны —
+// для них есть отдельные эндпоинты, см. api/organizations.ts
+
 export interface Group {
   id: number;
   name: string;

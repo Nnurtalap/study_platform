@@ -38,15 +38,6 @@ export function FormError({ children }: { children: ReactNode }) {
   );
 }
 
-export function LinkTokenNotice({ children }: { children: ReactNode }) {
-  return (
-    <p className={`flex items-center gap-3 border border-ink/15 px-4 py-3 ${MONO_LABEL} text-ink-soft`}>
-      <span aria-hidden className="size-2 rounded-full bg-cobalt" />
-      {children}
-    </p>
-  );
-}
-
 function ButtonContent({ label, isLoading = false }: { label: string; isLoading?: boolean }) {
   return (
     <>
@@ -86,13 +77,20 @@ export function SubmitButton({
   isLoading,
   label,
   loadingLabel,
+  disabled,
 }: {
   isLoading: boolean;
   label: string;
   loadingLabel: string;
+  disabled?: boolean;
 }) {
   return (
-    <button type="submit" disabled={isLoading} aria-busy={isLoading} className={BUTTON_WIDE}>
+    <button
+      type="submit"
+      disabled={isLoading || disabled}
+      aria-busy={isLoading}
+      className={BUTTON_WIDE}
+    >
       <ButtonContent label={isLoading ? loadingLabel : label} isLoading={isLoading} />
     </button>
   );

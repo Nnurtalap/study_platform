@@ -1,4 +1,5 @@
 import { authApi } from './authorized';
+import type { AssignmentResult, SubmissionGrade } from './grading';
 
 export type AssignmentStatus = 'assigned' | 'in_progress' | 'completed' | 'overdue';
 export type TaskType = 'single_choice' | 'multiple_choice' | 'open_answer';
@@ -32,13 +33,22 @@ export interface StudentAssignmentDetail extends StudentAssignment {
   tasks: StudentTask[];
 }
 
+export interface AIAnalysis {
+  score: number;
+  feedback: string;
+  weak_topics: string[];
+}
+
 export interface Submission {
   id: number;
   task_id: number;
   test_assignment_id: number;
   answer_text: string;
   status: SubmissionStatus;
-  analys: { score: number; feedback: string; weak_topics: string[] } | null;
+  // Разбор от ИИ: на бэкенде он ещё не подключён (TODO Фаза 4), поэтому обычно null
+  analys: AIAnalysis | null;
+  // Оценка преподавателя — основной источник балла
+  grade: SubmissionGrade | null;
 }
 
 export function listMyAssignments(): Promise<StudentAssignment[]> {
@@ -62,4 +72,9 @@ export function submitAnswer(assignmentId: number, taskId: number, answerText: s
 
 export function getSubmission(id: number): Promise<Submission> {
   return authApi.get<Submission>(`/api/v1/submission/${id}`);
+}
+
+// Сводка по собственному назначению: сколько отправлено, проверено и набрано
+export function getMyAssignmentResult(id: number): Promise<AssignmentResult> {
+  return authApi.get<AssignmentResult>(`/api/v1/me/assignments/${id}/results`);
 }
