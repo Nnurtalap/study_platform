@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ApiError } from '@/api/config';
-import { listTasks, type Task } from '@/api/library';
+import { getTask, type Task } from '@/api/library';
 import { getTest, type Test } from '@/api/tests';
 import { TextLink } from '@/components/auth/AuthUI';
 import { MONO_LABEL } from '@/components/ui/styles';
@@ -22,12 +22,19 @@ import {
   Tag,
 } from '../ui';
 import { AssignTestForm } from './AssignForm';
+import { loadMany } from './recent';
 import TestTaskForm from './TestTaskForm';
 
-// Состав теста приходит без названий — склеиваем их из банка заданий одним запросом
-async function loadTest(id: number): Promise<{ test: Test; bank: Task[] }> {
-  const [test, bank] = await Promise.all([getTest(id), listTasks()]);
-  return { test, bank };
+// Состав теста приходит без названий — догружаем только входящие в него задания;
+// не загрузившиеся остаются под номером, а не роняют весь экран
+async function loadTest(id: number): Promise<{ test: Test; tasks: Task[] }> {
+  const test = await getTest(id);
+  const entries = await loadMany(
+    test.test_tasks.map((item) => item.task_id),
+    getTask,
+  );
+  const tasks = entries.flatMap((entry) => (entry.data ? [entry.data] : []));
+  return { test, tasks };
 }
 
 export default function TestView({ id }: { id: number | null }) {
@@ -68,7 +75,7 @@ export default function TestView({ id }: { id: number | null }) {
       ) : data ? (
         <Composition
           test={data.test}
-          bank={data.bank}
+          tasks={data.tasks}
           isLocked={isLocked}
           onLocked={() => setIsLocked(true)}
           refreshError={error}
@@ -81,26 +88,25 @@ export default function TestView({ id }: { id: number | null }) {
 
 function Composition({
   test,
-  bank,
+  tasks,
   isLocked,
   onLocked,
   refreshError,
   onRefresh,
 }: {
   test: Test;
-  bank: Task[];
+  tasks: Task[];
   isLocked: boolean;
   onLocked: () => void;
   refreshError: unknown;
   onRefresh: () => void;
 }) {
-  const byId = new Map(bank.map((task) => [task.id, task]));
+  const byId = new Map(tasks.map((task) => [task.id, task]));
   const composed = [...test.test_tasks].sort((a, b) => a.position - b.position || a.task_id - b.task_id);
   const totalPoints = composed.reduce((sum, item) => sum + item.points, 0);
   const usedPositions = composed.map((item) => item.position);
   const nextPosition = composed.length === 0 ? 1 : Math.max(...usedPositions) + 1;
-  const usedTaskIds = new Set(composed.map((item) => item.task_id));
-  const available = bank.filter((task) => !usedTaskIds.has(task.id));
+  const usedTaskIds = composed.map((item) => item.task_id);
 
   return (
     <>
@@ -163,21 +169,14 @@ function Composition({
 
       {!isLocked && (
         <Section index="02" title="Добавить задание">
-          {bank.length === 0 ? (
-            <Empty title="Банк заданий пуст">
-              Сначала создайте задания в библиотеке.{' '}
-              <TextLink href="/library/tasks/new">Новое задание →</TextLink>
-            </Empty>
-          ) : (
-            <TestTaskForm
-              testId={test.id}
-              available={available}
-              nextPosition={nextPosition}
-              usedPositions={usedPositions}
-              onAdded={onRefresh}
-              onLocked={onLocked}
-            />
-          )}
+          <TestTaskForm
+            testId={test.id}
+            usedTaskIds={usedTaskIds}
+            nextPosition={nextPosition}
+            usedPositions={usedPositions}
+            onAdded={onRefresh}
+            onLocked={onLocked}
+          />
         </Section>
       )}
 

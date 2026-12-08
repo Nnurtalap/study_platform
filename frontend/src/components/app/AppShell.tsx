@@ -75,7 +75,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   const user = me.data;
   // Разделов преподавателя у студента в меню просто нет — URL пришлось бы набрать руками
-  const nav = isTeacherUser(user) ? TEACHER_NAV : STUDENT_NAV;
+  const baseNav = isTeacherUser(user) ? TEACHER_NAV : STUDENT_NAV;
+  // Управление аккаунтами — только у суперпользователя (get_users_router на бэкенде)
+  const nav = user.is_superuser ? [...baseNav, { href: '/admin/users', label: 'Аккаунты' }] : baseNav;
 
   return (
     <SessionContext value={user}>

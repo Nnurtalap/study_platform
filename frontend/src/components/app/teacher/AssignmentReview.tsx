@@ -10,7 +10,7 @@ import {
   type StudentAnswer,
   type StudentAssignmentResult,
 } from '@/api/grading';
-import { listTasks, type Task } from '@/api/library';
+import { getTask, type Task } from '@/api/library';
 import { FormError, TextLink } from '@/components/auth/AuthUI';
 import { MONO_LABEL } from '@/components/ui/styles';
 import { useMutation } from '@/hooks/useMutation';
@@ -30,23 +30,26 @@ import {
   Stats,
   Tag,
 } from '../ui';
+import { loadMany } from './recent';
 
 type Loaded = {
   results: StudentAssignmentResult[];
   answers: StudentAnswer[];
-  bank: Task[];
+  tasks: Task[];
 };
 
 // Ответы приходят без названий заданий, а назначение не отдаёт test_id —
-// заголовки склеиваем из личного банка заданий преподавателя.
+// догружаем только задания, на которые есть ответы; не загрузившиеся остаются под номером.
 async function loadReview(id: number): Promise<Loaded> {
-  const [results, answers, bank] = await Promise.all([
+  const [results, answers] = await Promise.all([
     listAssignmentResults(id),
     listAssignmentAnswers(id),
-    listTasks(),
   ]);
+  const taskIds = [...new Set(answers.map((answer) => answer.task_id))];
+  const entries = await loadMany(taskIds, getTask);
+  const tasks = entries.flatMap((entry) => (entry.data ? [entry.data] : []));
 
-  return { results, answers, bank };
+  return { results, answers, tasks };
 }
 
 export default function AssignmentReview({ id }: { id: number | null }) {
@@ -102,8 +105,8 @@ function Content({
   refreshError: unknown;
   onRefresh: () => void;
 }) {
-  const { results, answers, bank } = data;
-  const byTask = new Map(bank.map((task) => [task.id, task]));
+  const { results, answers, tasks } = data;
+  const byTask = new Map(tasks.map((task) => [task.id, task]));
 
   const totalTasks = results[0]?.total_tasks ?? 0;
   const maxPoints = results[0]?.max_points ?? 0;

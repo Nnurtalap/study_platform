@@ -45,6 +45,10 @@ export function listTasks(topicId?: number): Promise<Task[]> {
   return authApi.get<Task[]>('/api/v1/tasks', { params: { topic_id: topicId } });
 }
 
+export function getTask(id: number): Promise<Task> {
+  return authApi.get<Task>(`/api/v1/tasks/${id}`);
+}
+
 // task_type на бэкенде объявлен как Literal[OPEN_ANSWER] — другие значения отклоняются
 export const TASK_TYPE_OPEN_ANSWER = 'open_answer' as const;
 

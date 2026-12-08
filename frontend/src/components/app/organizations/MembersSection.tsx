@@ -227,7 +227,8 @@ function AddMemberForm({
         onChange={(event) => setUserId(event.target.value)}
         hint={
           <p className={`${MONO_LABEL} text-ink-soft`}>
-            Аккаунт должен быть активен и с подтверждённой почтой
+            Номер человек видит у себя в разделе «Аккаунт». Аккаунт должен быть активен и с
+            подтверждённой почтой
           </p>
         }
       />

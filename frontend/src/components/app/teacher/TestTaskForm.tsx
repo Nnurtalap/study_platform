@@ -1,16 +1,45 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import type { Task } from '@/api/library';
+import { listTasks, type Task } from '@/api/library';
 import { ApiError } from '@/api/config';
 import { addTaskToTest, type TestTask } from '@/api/tests';
-import { FormError } from '@/components/auth/AuthUI';
+import { FormError, TextLink } from '@/components/auth/AuthUI';
 import { MONO_LABEL } from '@/components/ui/styles';
 import { useMutation } from '@/hooks/useMutation';
+import { useQuery } from '@/hooks/useQuery';
 import { ActionButton, Field, Select } from '../form';
-import { DIFFICULTY } from '../ui';
+import { DIFFICULTY, Empty, RetryNotice, SkeletonRows } from '../ui';
 
-export default function TestTaskForm({
+// Весь банк нужен только для выбора задания — грузим его здесь, а не вместе с тестом
+export default function TestTaskForm(props: {
+  testId: number;
+  usedTaskIds: number[];
+  nextPosition: number;
+  usedPositions: number[];
+  onAdded: () => void;
+  onLocked: () => void;
+}) {
+  const { data: bank, error, isLoading, reload } = useQuery('tasks:all', () => listTasks());
+
+  if (error && !bank) return <RetryNotice error={error} onRetry={reload} />;
+  if (isLoading && !bank) return <SkeletonRows rows={2} />;
+  if (!bank) return null;
+
+  if (bank.length === 0) {
+    return (
+      <Empty title="Банк заданий пуст">
+        Сначала создайте задания в библиотеке.{' '}
+        <TextLink href="/library/tasks/new">Новое задание →</TextLink>
+      </Empty>
+    );
+  }
+
+  const used = new Set(props.usedTaskIds);
+  return <PickerForm {...props} available={bank.filter((task) => !used.has(task.id))} />;
+}
+
+function PickerForm({
   testId,
   available,
   nextPosition,

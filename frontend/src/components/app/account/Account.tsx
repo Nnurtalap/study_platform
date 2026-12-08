@@ -12,7 +12,7 @@ import { clearAccessToken } from '@/api/auth/token';
 import { FormError } from '@/components/auth/AuthUI';
 import { CodeField, isCodeComplete } from '@/components/auth/CodeField';
 import { NewPasswordFields } from '@/components/auth/NewPasswordFields';
-import { MONO_LABEL } from '@/components/ui/styles';
+import { BUTTON_TEXT, MONO_LABEL } from '@/components/ui/styles';
 import { useMutation } from '@/hooks/useMutation';
 import { ActionButton, Field } from '../form';
 import { useUser } from '../session';
@@ -236,6 +236,14 @@ export default function Account() {
         </p>
       </header>
 
+      <Notice mark="cobalt">
+        <span>
+          Номер аккаунта — <span className="font-medium tabular-nums">{user.id}</span>. Сообщите его
+          владельцу организации, чтобы вас добавили.
+        </span>
+        <CopyIdButton id={user.id} />
+      </Notice>
+
       <div className="grid gap-14 lg:grid-cols-2 lg:gap-x-12">
         <Section index="01" title="Смена пароля">
           <ChangePasswordForm />
@@ -251,5 +259,25 @@ export default function Account() {
         пароль бэкенд отклонит.
       </Notice>
     </div>
+  );
+}
+
+function CopyIdButton({ id }: { id: number }) {
+  const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(String(id));
+      setState('copied');
+    } catch {
+      // Clipboard API недоступен вне https или без разрешения — номер виден рядом
+      setState('failed');
+    }
+  }
+
+  return (
+    <button type="button" onClick={copy} className={BUTTON_TEXT} aria-live="polite">
+      {state === 'copied' ? 'Скопировано' : state === 'failed' ? 'Не удалось скопировать' : 'Скопировать номер →'}
+    </button>
   );
 }
